@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maritime Intelligence Dashboard | Real-Time Vessel Tracking</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg-primary: #080d18;
+    --bg-secondary: #0c1220;
+    --bg-card: #0f1829;
+    --bg-card-hover: #141e30;
+    --border: #1a2840;
+    --border-accent: #1e3050;
+    --accent: #00d4aa;
+    --accent-dim: #007a63;
+    --text-primary: #c8d8e8;
+    --text-secondary: #6888a8;
+    --text-dim: #405870;
+    --critical: #e83838;
+    --critical-bg: #2a0808;
+    --critical-border: #5a1010;
+    --high: #e87820;
+    --high-bg: #2a1204;
+    --high-border: #5a2808;
+    --medium: #c8a800;
+    --medium-bg: #1e1800;
+    --medium-border: #4a3800;
+    --low: #00a8d4;
+    --low-bg: #001828;
+    --low-border: #003048;
+    --info: #6878a0;
+    --info-bg: #0a0e18;
+    --info-border: #202840;
+    --sidebar-width: 190px;
+    --header-height: 52px;
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+    --font-thai: 'Sarabun', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ─────────────────────────────── */
+  header {
+    height: var(--header-height);
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-accent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    flex-shrink: 0;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .header-logo {
+    width: 34px;
+    height: 34px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-size: 16px;
+  }
+
+  .header-title-group h1 {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .header-title-group p {
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .header-clock {
+    text-align: right;
+  }
+
+  .clock-time {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .clock-tz {
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.06em;
+    text-align: right;
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: #00e87a;
+    text-transform: uppercase;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    background: #00e87a;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #00e87a;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── LAYOUT ──────────────────────────────── */
+  .app-body {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ─────────────────────────────── */
+  aside {
+    width: var(--sidebar-width);
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border-accent);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    padding: 12px 0 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .nav-item:hover {
+    color: var(--text-primary);
+    background: var(--bg-card);
+  }
+
+  .nav-item.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: rgba(0, 212, 170, 0.06);
+  }
+
+  .nav-icon {
+    width: 16px;
+    text-align: center;
+    font-size: 13px;
+    opacity: 0.7;
+  }
+
+  .nav-item.active .nav-icon { opacity: 1; }
+
+  .sidebar-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 8px 14px;
+  }
+
+  .sidebar-label {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 8px 16px 4px;
+  }
+
+  .data-source-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 16px;
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.04em;
+  }
+
+  .ds-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 5px var(--accent);
+  }
+
+  /* ── MAIN CONTENT ────────────────────────── */
+  main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 22px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-accent) transparent;
+  }
+
+  main::-webkit-scrollbar { width: 5px; }
+  main::-webkit-scrollbar-track { background: transparent; }
+  main::-webkit-scrollbar-thumb { background: var(--border-accent); border-radius: 3px; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── SECTION LABELS ──────────────────────── */
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+  }
+
+  .section-label::before { content: '// '; color: var(--text-dim); }
+
+  .view-title {
+    font-family: var(--font-thai);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .view-subtitle {
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+
+  /* ── STAT CARDS ──────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 16px;
+    position: relative;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0.4;
+  }
+
+  .stat-icon {
+    font-size: 18px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    opacity: 0.6;
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1;
+    margin-bottom: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .stat-delta {
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .delta-up { color: #00c87a; }
+  .delta-down { color: var(--critical); }
+
+  /* ── THREAT DISTRIBUTION ─────────────────── */
+  .section-block {
+    margin-bottom: 22px;
+  }
+
+  .threat-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+
+  .threat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 16px;
+    text-align: center;
+  }
+
+  .threat-card.critical { border-color: var(--critical-border); background: var(--critical-bg); }
+  .threat-card.high { border-color: var(--high-border); background: var(--high-bg); }
+  .threat-card.medium { border-color: var(--medium-border); background: var(--medium-bg); }
+  .threat-card.low { border-color: var(--low-border); background: var(--low-bg); }
+
+  .threat-count {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .threat-card.critical .threat-count { color: var(--critical); }
+  .threat-card.high .threat-count { color: var(--high); }
+  .threat-card.medium .threat-count { color: var(--medium); }
+  .threat-card.low .threat-count { color: var(--low); }
+  .threat-card.info .threat-count { color: var(--info); }
+
+  .threat-level {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  /* ── ACTIVITY LOG ────────────────────────── */
+  .activity-log {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .log-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+  }
+
+  .log-row:last-child { border-bottom: none; }
+
+  .severity-badge {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 2px 8px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    border: 1px solid;
+  }
+
+  .badge-critical { color: var(--critical); border-color: var(--critical); background: rgba(232,56,56,0.08); }
+  .badge-high { color: var(--high); border-color: var(--high); background: rgba(232,120,32,0.08); }
+  .badge-medium { color: var(--medium); border-color: var(--medium); background: rgba(200,168,0,0.08); }
+  .badge-low { color: var(--low); border-color: var(--low); background: rgba(0,168,212,0.08); }
+
+  .log-text {
+    flex: 1;
+    color: var(--text-primary);
+    font-family: var(--font-thai);
+    font-size: 12px;
+  }
+
+  .log-time {
+    color: var(--text-dim);
+    font-size: 10px;
+    flex-shrink: 0;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── SITUATION MAP ───────────────────────── */
+  .map-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 16px;
+    position: relative;
+    min-height: 280px;
+    overflow: hidden;
+  }
+
+  .map-label-header {
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .map-area {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    background: linear-gradient(180deg, #060c18 0%, #080e1c 100%);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .map-grid-lines {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,170,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,170,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .map-location {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform: translate(-50%, -50%);
+  }
+
+  .vessel-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid;
+    box-shadow: 0 0 10px currentColor;
+    animation: vesselPulse 2.5s ease-in-out infinite;
+  }
+
+  @keyframes vesselPulse {
+    0%, 100% { box-shadow: 0 0 6px currentColor; }
+    50% { box-shadow: 0 0 16px currentColor; }
+  }
+
+  .vessel-dot.critical { background: var(--critical); border-color: var(--critical); color: var(--critical); }
+  .vessel-dot.high { background: var(--high); border-color: var(--high); color: var(--high); }
+  .vessel-dot.low { background: var(--low); border-color: var(--low); color: var(--low); }
+  .vessel-dot.medium { background: var(--medium); border-color: var(--medium); color: var(--medium); }
+
+  .map-loc-label {
+    font-size: 9px;
+    color: var(--text-secondary);
+    letter-spacing: 0.06em;
+    text-align: center;
+    margin-top: 4px;
+    white-space: nowrap;
+  }
+
+  /* ── INTEL FEED / ANALYSIS VIEWS ─────────── */
+  .feed-layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 16px;
+    height: calc(100vh - var(--header-height) - 100px);
+  }
+
+  .feed-filters {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .filter-btn {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 5px 12px;
+    text-transform: uppercase;
+    border: 1px solid var(--border-accent);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+    border-color: var(--accent);
+  }
+
+  .feed-list {
+    overflow-y: auto;
+    max-height: calc(100vh - var(--header-height) - 140px);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-accent) transparent;
+  }
+
+  .feed-list::-webkit-scrollbar { width: 3px; }
+  .feed-list::-webkit-scrollbar-thumb { background: var(--border-accent); border-radius: 2px; }
+
+  .intel-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left-width: 3px;
+    padding: 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .intel-card:hover { background: var(--bg-card-hover); }
+  .intel-card.selected { background: var(--bg-card-hover); border-right-color: var(--accent); }
+
+  .intel-card.critical { border-left-color: var(--critical); }
+  .intel-card.high { border-left-color: var(--high); }
+  .intel-card.medium { border-left-color: var(--medium); }
+  .intel-card.low { border-left-color: var(--low); }
+
+  .intel-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .intel-card-time {
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.04em;
+  }
+
+  .intel-card-title {
+    font-family: var(--font-thai);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+
+  .intel-card-location {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  .intel-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .tag {
+    font-size: 9px;
+    padding: 2px 7px;
+    border: 1px solid var(--border-accent);
+    color: var(--text-secondary);
+    letter-spacing: 0.06em;
+  }
+
+  /* Detail panel */
+  .detail-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    overflow-y: auto;
+  }
+
+  .detail-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-dim);
+    gap: 12px;
+  }
+
+  .detail-empty-icon {
+    font-size: 48px;
+    opacity: 0.2;
+  }
+
+  .detail-empty-text {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .detail-empty-sub {
+    font-family: var(--font-thai);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .detail-content { padding: 20px; }
+
+  .detail-content .intel-card-header { margin-bottom: 14px; }
+
+  .detail-title {
+    font-family: var(--font-thai);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.4;
+    margin-bottom: 10px;
+  }
+
+  .detail-location {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  .detail-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+  }
+
+  .detail-section-title {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .detail-body {
+    font-family: var(--font-thai);
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    margin-bottom: 16px;
+  }
+
+  .detail-action {
+    background: rgba(232,120,32,0.08);
+    border: 1px solid var(--high-border);
+    padding: 12px;
+    font-family: var(--font-thai);
+    font-size: 12px;
+    color: var(--high);
+    line-height: 1.6;
+  }
+
+  .detail-action::before {
+    content: '▶ ';
+    font-size: 9px;
+  }
+
+  /* ── VESSELS TABLE ───────────────────────── */
+  .vessels-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-accent);
+    background: var(--bg-secondary);
+  }
+
+  tbody td {
+    padding: 11px 14px;
+    font-size: 11px;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.04em;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg-card-hover); }
+
+  .vessel-id { color: var(--text-secondary); font-size: 10px; }
+
+  .vessel-name { font-weight: 600; letter-spacing: 0.06em; }
+
+  .flag-code {
+    background: var(--border);
+    padding: 2px 5px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+  }
+
+  .vessel-type { color: var(--text-secondary); }
+
+  .risk-badge {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 2px 8px;
+    display: inline-block;
+  }
+
+  .risk-critical { color: var(--critical); }
+  .risk-medium { color: var(--medium); }
+  .risk-low { color: var(--low); }
+
+  .status-badge-sm {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    border: 1px solid;
+    display: inline-block;
+    text-transform: uppercase;
+  }
+
+  .status-alert { color: var(--critical); border-color: var(--critical); background: rgba(232,56,56,0.1); }
+  .status-monitored { color: var(--high); border-color: var(--high); background: rgba(232,120,32,0.1); }
+  .status-normal { color: var(--text-secondary); border-color: var(--border-accent); }
+
+  /* ── ALERTS VIEW ─────────────────────────── */
+  .alert-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left-width: 3px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+
+  .alert-card.critical { border-left-color: var(--critical); background: var(--critical-bg); border-color: var(--critical-border); }
+  .alert-card.high { border-left-color: var(--high); background: var(--high-bg); border-color: var(--high-border); }
+
+  .alert-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .alert-title {
+    font-family: var(--font-thai);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .alert-body {
+    font-family: var(--font-thai);
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .alert-action {
+    font-family: var(--font-thai);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .alert-card.critical .alert-action { color: var(--critical); }
+  .alert-card.high .alert-action { color: var(--high); }
+
+  .alert-action::before {
+    content: '▶ ';
+    font-size: 9px;
+  }
+
+  /* ── FOOTER ──────────────────────────────── */
+  footer {
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border);
+    padding: 7px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  /* ── RESPONSIVE TWEAKS ───────────────────── */
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .threat-grid { grid-template-columns: repeat(3, 1fr); }
+    .feed-layout { grid-template-columns: 1fr; }
+    .detail-panel { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="header-logo">⚓</div>
+    <div class="header-title-group">
+      <h1>Maritime Intelligence Center</h1>
+      <p>กองทัพเรือไทย &middot; RTNS Classification: Confidential</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="header-clock">
+      <div class="clock-time" id="clock">--:--:--</div>
+      <div class="clock-tz">ICT UTC+7</div>
+    </div>
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      System Online
+    </div>
+  </div>
+</header>
+
+<!-- BODY -->
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="nav-section">
+      <div class="nav-item active" onclick="navigate('dashboard', this)">
+        <span class="nav-icon">⊞</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="navigate('intel', this)">
+        <span class="nav-icon">◈</span> Intel Feed
+      </div>
+      <div class="nav-item" onclick="navigate('analysis', this)">
+        <span class="nav-icon">◎</span> Analysis
+      </div>
+      <div class="nav-item" onclick="navigate('vessels', this)">
+        <span class="nav-icon">⛵</span> Vessels
+      </div>
+      <div class="nav-item" onclick="navigate('alerts', this)">
+        <span class="nav-icon">⚠</span> Alerts
+      </div>
+    </div>
+
+    <hr class="sidebar-divider">
+
+    <div class="sidebar-label">Data Sources</div>
+    <div class="data-source-item"><div class="ds-dot"></div> AIS Monitor</div>
+    <div class="data-source-item"><div class="ds-dot"></div> SAR/Sentinel</div>
+    <div class="data-source-item"><div class="ds-dot"></div> MarineTraffic</div>
+    <div class="data-source-item"><div class="ds-dot"></div> JANES Open</div>
+    <div class="data-source-item"><div class="ds-dot"></div> BMKG</div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- ── DASHBOARD VIEW ── -->
+    <div class="view active" id="view-dashboard">
+      <div class="section-label">Maritime Domain Awareness</div>
+      <div class="view-title">ศูนย์บัญชาการข่าวกรองทางทะเล</div>
+      <div class="view-subtitle" id="situation-date">SITUATION AS OF: —</div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">⬡</div>
+          <div class="stat-value">1,247</div>
+          <div class="stat-label">เรือในพื้นที่ AOR</div>
+          <div class="stat-delta delta-up">▲ +12 จากเมื่อวาน</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⚠</div>
+          <div class="stat-value">6</div>
+          <div class="stat-label">การแจ้งเตือนใหม่</div>
+          <div class="stat-delta delta-up">▲ +3 จากเมื่อวาน</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">◈</div>
+          <div class="stat-value">14</div>
+          <div class="stat-label">AIS-Dark Events</div>
+          <div class="stat-delta delta-down">▼ -2 จากเมื่อวาน</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">◎</div>
+          <div class="stat-value">38</div>
+          <div class="stat-label">รายงาน OSINT</div>
+          <div class="stat-delta delta-up">▲ +8 จากเมื่อวาน</div>
+        </div>
+      </div>
+
+      <!-- Threat distribution -->
+      <div class="section-block">
+        <div class="section-label">Threat Distribution by Level</div>
+        <div class="threat-grid">
+          <div class="threat-card critical">
+            <div class="threat-count">1</div>
+            <div class="threat-level">Critical</div>
+          </div>
+          <div class="threat-card high">
+            <div class="threat-count">2</div>
+            <div class="threat-level">High</div>
+          </div>
+          <div class="threat-card medium">
+            <div class="threat-count">1</div>
+            <div class="threat-level">Medium</div>
+          </div>
+          <div class="threat-card low">
+            <div class="threat-count">1</div>
+            <div class="threat-level">Low</div>
+          </div>
+          <div class="threat-card info">
+            <div class="threat-count">1</div>
+            <div class="threat-level">Info</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity log -->
+      <div class="section-block">
+        <div class="section-label">Recent Activity Log</div>
+        <div class="activity-log">
+          <div class="log-row">
+            <span class="severity-badge badge-critical">Critical</span>
+            <span class="log-text">3 เรือไม่ทราบสัญชาติแล่นเข้าน้ำนอกน้ำไทยบริเวณช่องแคบมะละกา</span>
+            <span class="log-time">08:42 ICT</span>
+          </div>
+          <div class="log-row">
+            <span class="severity-badge badge-high">High</span>
+            <span class="log-text">รายงานการปฏิบัติการขุดเจาะน้ำมันผิดกฎหมายในอ่าวไทยตอนใต้</span>
+            <span class="log-time">07:15 ICT</span>
+          </div>
+          <div class="log-row">
+            <span class="severity-badge badge-high">High</span>
+            <span class="log-text">เรือบรรทุกสินค้าต้องสงสัยจากเมียนมาเข้าเทียบท่าโดยไม่แจ้ง</span>
+            <span class="log-time">06:30 ICT</span>
+          </div>
+          <div class="log-row">
+            <span class="severity-badge badge-medium">Medium</span>
+            <span class="log-text">กองทัพเรือจีนซ้อมรบบริเวณเส้นตอนสการิโบริ วันที่สอง</span>
+            <span class="log-time">05:00 ICT</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Situation map -->
+      <div class="section-block">
+        <div class="section-label">Maritime Situation Map (Schematic)</div>
+        <div class="map-container">
+          <div class="map-label-header">REGION: SOUTHEAST ASIA &middot; AOR &middot; INDO-PACIFIC COMMAND</div>
+          <div class="map-area">
+            <div class="map-grid-lines"></div>
+            <!-- Andaman Sea -->
+            <div class="map-location" style="left:28%;top:58%">
+              <div class="vessel-dot high"></div>
+              <div class="map-loc-label">Andaman Sea</div>
+            </div>
+            <!-- Gulf of Thailand -->
+            <div class="map-location" style="left:52%;top:62%">
+              <div class="vessel-dot critical"></div>
+              <div class="map-loc-label">Gulf of Thailand</div>
+            </div>
+            <!-- South China Sea -->
+            <div class="map-location" style="left:72%;top:32%">
+              <div class="vessel-dot medium"></div>
+              <div class="map-loc-label">South China Sea</div>
+            </div>
+            <!-- Malacca Strait -->
+            <div class="map-location" style="left:40%;top:80%">
+              <div class="vessel-dot low"></div>
+              <div class="map-loc-label">Malacca Strait</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── INTEL FEED VIEW ── -->
+    <div class="view" id="view-intel">
+      <div class="section-label">OSINT Intelligence Feed</div>
+
+      <div class="feed-layout">
+        <div>
+          <div class="feed-filters">
+            <button class="filter-btn active" onclick="filterFeed(this,'all')">All</button>
+            <button class="filter-btn" onclick="filterFeed(this,'critical')">Critical</button>
+            <button class="filter-btn" onclick="filterFeed(this,'high')">High</button>
+            <button class="filter-btn" onclick="filterFeed(this,'medium')">Medium</button>
+            <button class="filter-btn" onclick="filterFeed(this,'low')">Low</button>
+          </div>
+          <div class="feed-list" id="intel-list">
+
+            <div class="intel-card critical" data-level="critical" onclick="selectIntel(this,0)">
+              <div class="intel-card-header">
+                <span class="severity-badge badge-critical">Critical</span>
+                <span class="intel-card-time">08:42 ICT</span>
+              </div>
+              <div class="intel-card-title">3 เรือไม่ทราบสัญชาติแล่นเข้าน้ำนอกน้ำไทยบริเวณช่องแคบมะละกา</div>
+              <div class="intel-card-location">📍 South China Sea &middot; 6°12'N 102°44'E</div>
+              <div class="intel-card-tags">
+                <span class="tag">AIS-dark</span>
+                <span class="tag">Unknown vessel</span>
+                <span class="tag">Intrusion</span>
+              </div>
+            </div>
+
+            <div class="intel-card high" data-level="high" onclick="selectIntel(this,1)">
+              <div class="intel-card-header">
+                <span class="severity-badge badge-high">High</span>
+                <span class="intel-card-time">07:15 ICT</span>
+              </div>
+              <div class="intel-card-title">รายงานการปฏิบัติการขุดเจาะน้ำมันผิดกฎหมายในอ่าวไทยตอนใต้</div>
+              <div class="intel-card-location">📍 Gulf of Thailand &middot; 7°30'N 101°22'E</div>
+              <div class="intel-card-tags">
+                <span class="tag">Illegal drilling</span>
+                <span class="tag">SAR detection</span>
+                <span class="tag">Unregistered</span>
+              </div>
+            </div>
+
+            <div class="intel-card high" data-level="high" onclick="selectIntel(this,2)">
+              <div class="intel-card-header">
+                <span class="severity-badge badge-high">High</span>
+                <span class="intel-card-time">06:30 ICT</span>
+              </div>
+              <div class="intel-card-title">เรือบรรทุกสินค้าต้องสงสัยจากเมียนมาเข้าเทียบท่าโดยไม่แจ้ง</div>
+              <div class="intel-card-location">📍 Andaman Sea &middot; 9°58'N 98°38'E</div>
+              <div class="intel-card-tags">
+                <span class="tag">Suspicious cargo</span>
+                <span class="tag">No-notice arrival</span>
+                <span class="tag">Belize flag</span>
+              </div>
+            </div>
+
+            <div class="intel-card medium" data-level="medium" onclick="selectIntel(this,3)">
+              <div class="intel-card-header">
+                <span class="severity-badge badge-medium">Medium</span>
+                <span class="intel-card-time">05:00 ICT</span>
+              </div>
+              <div class="intel-card-title">กองทัพเรือจีนซ้อมรบบริเวณเส้นตอนสการิโบริ วันที่สอง</div>
+              <div class="intel-card-location">📍 South China Sea &middot; 15°07'N 117°44'E</div>
+              <div class="intel-card-tags">
+                <span class="tag">PLAN exercise</span>
+                <span class="tag">Scarborough Shoal</span>
+                <span class="tag">SCS tension</span>
+              </div>
+            </div>
+
+            <div class="intel-card low" data-level="low" onclick="selectIntel(this,4)">
+              <div class="intel-card-header">
+                <span class="severity-badge badge-low">Low</span>
+                <span class="intel-card-time">04:00 ICT</span>
+              </div>
+              <div class="intel-card-title">ปรับปรุงรายงานสภาพอากาศ: คลื่นสูง 2-3 เมตร บริเวณช่องแคบ</div>
+              <div class="intel-card-location">📍 Strait of Malacca &middot; 5°20'N 100°18'E</div>
+              <div class="intel-card-tags">
+                <span class="tag">Weather</span>
+                <span class="tag">Malacca Strait</span>
+                <span class="tag">Navigation advisory</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Detail Panel -->
+        <div class="detail-panel" id="intel-detail">
+          <div class="detail-empty">
+            <div class="detail-empty-icon">◈</div>
+            <div class="detail-empty-text">Select an Intel Item to View Details</div>
+            <div class="detail-empty-sub">คลิกรายการด้านซ้ายเพื่อดูรายละเอียดการวิเคราะห์ AI</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ANALYSIS VIEW ── -->
+    <div class="view" id="view-analysis">
+      <div class="section-label">Analysis Queue</div>
+
+      <div class="feed-layout">
+        <div>
+          <div class="feed-filters">
+            <button class="filter-btn active" onclick="filterFeed(this,'all','analysis-list')">All</button>
+            <button class="filter-btn" onclick="filterFeed(this,'critical','analysis-list')">Critical</button>
+            <button class="filter-btn" onclick="filterFeed(this,'high','analysis-list')">High</button>
+            <button class="filter-btn" onclick="filterFeed(this,'medium','analysis-list')">Medium</button>
+            <button class="filter-btn" onclick="filterFeed(this,'low','analysis-list')">Low</button>
+          </div>
+          <div class="feed-list" id="analysis-list">
+            <div class="intel-card critical" data-level="critical" onclick="selectAnalysis(this,0)">
+              <div class="intel-card-header">
+                <span class="severity-badge badge-critical">Critical</span>
+                <span class="intel-card-time">08:42 ICT</span>
+              </div>
+              <div class="intel-card-title">3 เรือไม่ทราบสัญชาติแล่นเข้าน้ำนอกน้ำไทยบริเวณช่องแคบมะละกา</div>
+              <div class="intel-card-location">📍 South China Sea &middot; 6°12'N 102°44'E</div>
+              <div class="intel-card-tags">
+                <span class="tag">AIS-dark</span>
+                <span class="tag">Unknown vessel</span>
+                <span class="tag">Intrusion</span>
+              </div>
+            </div>
+            <div class="intel-card high" data-level="high" onclick="selectAnalysis(this,1)">
+              <div class="intel-card-header">
+                <span class="severity-badge badge-high">High</span>
+                <span class="intel-card-time">07:15 ICT</span>
+              </div>
+              <div class="intel-card-title">รายงานการปฏิบัติการขุดเจาะน้ำมันผิดกฎหมายในอ่าวไทยตอนใต้</div>
+              <div class="intel-card-location">📍 Gulf of Thailand &middot; 7°30'N 101°22'E</div>
+              <div class="intel-card-tags">
+                <span class="tag">Illegal drilling</span>
+                <span class="tag">SAR detection</span>
+                <span class="tag">Unregistered</span>
+              </div>
+            </div>
+            <div class="intel-card high" data-level="high" onclick="selectAnalysis(this,2)">
+              <div class="intel-card-header">
+                <span class="severity-badge badge-high">High</span>
+                <span class="intel-card-time">06:30 ICT</span>
+              </div>
+              <div class="intel-card-title">เรือบรรทุกสินค้าต้องสงสัยจากเมียนมาเข้าเทียบท่าโดยไม่แจ้ง</div>
+              <div class="intel-card-location">📍 Andaman Sea &middot; 9°58'N 98°38'E</div>
+              <div class="intel-card-tags">
+                <span class="tag">Suspicious cargo</span>
+                <span class="tag">No-notice arrival</span>
+                <span class="tag">Belize flag</span>
+              </div>
+            </div>
+            <div class="intel-card medium" data-level="medium" onclick="selectAnalysis(this,3)">
+              <div class="intel-card-header">
+                <span class="severity-badge badge-medium">Medium</span>
+                <span class="intel-card-time">05:00 ICT</span>
+              </div>
+              <div class="intel-card-title">กองทัพเรือจีนซ้อมรบบริเวณเส้นตอนสการิโบริ วันที่สอง</div>
+              <div class="intel-card-location">📍 South China Sea &middot; 15°07'N 117°44'E</div>
+              <div class="intel-card-tags">
+                <span class="tag">PLAN exercise</span>
+                <span class="tag">Scarborough Shoal</span>
+                <span class="tag">SCS tension</span>
+              </div>
+            </div>
+            <div class="intel-card low" data-level="low" onclick="selectAnalysis(this,4)">
+              <div class="intel-card-header">
+                <span class="severity-badge badge-low">Low</span>
+                <span class="intel-card-time">04:00 ICT</span>
+              </div>
+              <div class="intel-card-title">ปรับปรุงรายงานสภาพอากาศ: คลื่นสูง 2-3 เมตร บริเวณช่องแคบ</div>
+              <div class="intel-card-location">📍 Strait of Malacca &middot; 5°20'N 100°18'E</div>
+              <div class="intel-card-tags">
+                <span class="tag">Weather</span>
+                <span class="tag">Malacca Strait</span>
+                <span class="tag">Navigation advisory</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="detail-panel" id="analysis-detail">
+          <div class="detail-empty">
+            <div class="detail-empty-icon">◈</div>
+            <div class="detail-empty-text">Select an Intel Item to View Details</div>
+            <div class="detail-empty-sub">คลิกรายการด้านซ้ายเพื่อดูรายละเอียดการวิเคราะห์ AI</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── VESSELS VIEW ── -->
+    <div class="view" id="view-vessels">
+      <div class="section-label">Vessel Tracking Database</div>
+      <div class="view-title" style="margin-bottom:18px">ฐานข้อมูลเรือเฝ้าระวัง</div>
+      <div class="vessels-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Vessel</th>
+              <th>Flag</th>
+              <th>Type</th>
+              <th>Speed</th>
+              <th>HDG</th>
+              <th>Position</th>
+              <th>Risk</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="vessel-id">V001</td>
+              <td class="vessel-name">MV PACIFIC SPIRIT</td>
+              <td><span class="flag-code">TH</span></td>
+              <td class="vessel-type">Container</td>
+              <td>14.2 kn</td>
+              <td>045°</td>
+              <td>6.8°N 101.2°E</td>
+              <td><span class="risk-badge risk-low">LOW</span></td>
+              <td><span class="status-badge-sm status-monitored">Monitored</span></td>
+            </tr>
+            <tr>
+              <td class="vessel-id">V002</td>
+              <td class="vessel-name">UNKNOWN-7842</td>
+              <td><span class="flag-code" style="background:rgba(232,56,56,0.15);color:var(--critical)">?</span></td>
+              <td class="vessel-type">Unknown</td>
+              <td>12.0 kn</td>
+              <td>335°</td>
+              <td>6.2°N 102.7°E</td>
+              <td><span class="risk-badge risk-critical">CRITICAL</span></td>
+              <td><span class="status-badge-sm status-alert">Alert</span></td>
+            </tr>
+            <tr>
+              <td class="vessel-id">V003</td>
+              <td class="vessel-name">MV STELLAR JADE</td>
+              <td><span class="flag-code">SG</span></td>
+              <td class="vessel-type">Tanker</td>
+              <td>11.5 kn</td>
+              <td>180°</td>
+              <td>1.2°N 103.8°E</td>
+              <td><span class="risk-badge risk-low">LOW</span></td>
+              <td><span class="status-badge-sm status-normal">Normal</span></td>
+            </tr>
+            <tr>
+              <td class="vessel-id">V004</td>
+              <td class="vessel-name">MING HUA 7</td>
+              <td><span class="flag-code">CN</span></td>
+              <td class="vessel-type">Cargo</td>
+              <td>9.8 kn</td>
+              <td>270°</td>
+              <td>15.1°N 117.4°E</td>
+              <td><span class="risk-badge risk-medium">MEDIUM</span></td>
+              <td><span class="status-badge-sm status-monitored">Monitored</span></td>
+            </tr>
+            <tr>
+              <td class="vessel-id">V005</td>
+              <td class="vessel-name">MV ANDAMAN WAVE</td>
+              <td><span class="flag-code">MY</span></td>
+              <td class="vessel-type">Bulk carrier</td>
+              <td>13.1 kn</td>
+              <td>090°</td>
+              <td>5.4°N 100.3°E</td>
+              <td><span class="risk-badge risk-low">LOW</span></td>
+              <td><span class="status-badge-sm status-normal">Normal</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── ALERTS VIEW ── -->
+    <div class="view" id="view-alerts">
+      <div class="section-label">Priority Alerts</div>
+      <div class="view-title" style="margin-bottom:18px">การแจ้งเตือนระดับสูง</div>
+
+      <div class="alert-card critical">
+        <div class="alert-header">
+          <span class="severity-badge badge-critical">Critical</span>
+          <span class="intel-card-time">08:42 ICT</span>
+        </div>
+        <div class="alert-title">3 เรือไม่ทราบสัญชาติแล่นเข้าน้ำนอกน้ำไทยบริเวณช่องแคบมะละกา</div>
+        <div class="alert-body">พบเรือ 3 ลำปิด AIS สัญญาณเคลื่อนที่เข้าใกล้เขตแดนทางทะเล บริเวณ 6°N, 102°E ความเร็ว 12 นอต ทิศทาง NNW</div>
+        <div class="alert-action">พฤติกรรมสอดคล้องกับรูปแบบของการลักลอบขนส่งหรือการลาดตระเวนโดยไม่ได้รับอนุญาต แนะนำส่งหน่วยเฝ้าระวังตรวจสอบ</div>
+      </div>
+
+      <div class="alert-card high">
+        <div class="alert-header">
+          <span class="severity-badge badge-high">High</span>
+          <span class="intel-card-time">07:15 ICT</span>
+        </div>
+        <div class="alert-title">รายงานการปฏิบัติการขุดเจาะน้ำมันผิดกฎหมายในอ่าวไทยตอนใต้</div>
+        <div class="alert-body">ดาวเทียม Sentinel-1 ตรวจพบโครงสร้างลอยน้ำขนาดใหญ่ที่ไม่มีในฐานข้อมูล ห่างจากชายฝั่ง 180 กม.</div>
+        <div class="alert-action">โครงสร้างดังกล่าวคาดว่าเป็น Jackup rig ขนาดกลาง ไม่มีการลงทะเบียนกับ PTTEP หรือหน่วยงานที่เกี่ยวข้อง</div>
+      </div>
+
+      <div class="alert-card high">
+        <div class="alert-header">
+          <span class="severity-badge badge-high">High</span>
+          <span class="intel-card-time">06:30 ICT</span>
+        </div>
+        <div class="alert-title">เรือบรรทุกสินค้าต้องสงสัยจากเมียนมาเข้าเทียบท่าโดยไม่แจ้ง</div>
+        <div class="alert-body">MV Unknown ทะเบียน Belize ขนาด 2,400 DWT เข้าท่าเรือย่อยในจังหวัดระนอง ไม่มีการแจ้งล่วงหน้าตาม FAL Convention</div>
+        <div class="alert-action">ประวัติเรือส่านี้เคยถูกพบในเส้นทางที่เกี่ยวกับการขนส่งสินค้าต้องห้ามในปี 2023 ควรตรวจสอบสินค้าโดยด่วน</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <span>MDA Platform v2.4.1 &middot; Thai Royal Navy &middot; Unclassified Demo</span>
+  <span>Powered by Claude AI &middot; All data is simulated for demonstration</span>
+</footer>
+
+<script>
+// ── Clock ──────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const ict = new Date(now.getTime() + (7 * 60 * 60 * 1000));
+  const h = String(ict.getUTCHours()).padStart(2,'0');
+  const m = String(ict.getUTCMinutes()).padStart(2,'0');
+  const s = String(ict.getUTCSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+
+  // Situation date in Thai
+  const thDays = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+  const thMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
+                    'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const day = thDays[ict.getUTCDay()];
+  const date = ict.getUTCDate();
+  const month = thMonths[ict.getUTCMonth()];
+  const year = ict.getUTCFullYear() + 543;
+  document.getElementById('situation-date').textContent =
+    `SITUATION AS OF: วัน${day}ที่ ${date} ${month} พ.ศ. ${year} เวลา ${h}:${m}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Navigation ─────────────────────────────────────────
+function navigate(view, el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+}
+
+// ── Feed filter ────────────────────────────────────────
+function filterFeed(btn, level, listId) {
+  const list = document.getElementById(listId || 'intel-list');
+  btn.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  list.querySelectorAll('.intel-card').forEach(card => {
+    card.style.display = (level === 'all' || card.dataset.level === level) ? '' : 'none';
+  });
+}
+
+// ── Intel detail data ──────────────────────────────────
+const intelData = [
+  {
+    level: 'critical', badge: 'badge-critical', time: '08:42 ICT',
+    location: 'South China Sea · 6°12\'N 102°44\'E',
+    title: '3 เรือไม่ทราบสัญชาติแล่นเข้าน้ำนอกน้ำไทยบริเวณช่องแคบมะละกา',
+    body: 'พบเรือ 3 ลำปิด AIS สัญญาณเคลื่อนที่เข้าใกล้เขตแดนทางทะเล บริเวณ 6°N, 102°E ความเร็ว 12 นอต ทิศทาง NNW ตรวจพบโดยระบบ AIS Monitoring เมื่อเวลา 08:00 น. ระยะห่างจากเส้นประมาณ 4 ไมล์ทะเล',
+    action: 'พฤติกรรมสอดคล้องกับรูปแบบของการลักลอบขนส่งหรือการลาดตระเวนโดยไม่ได้รับอนุญาต แนะนำส่งหน่วยเฝ้าระวังตรวจสอบ'
+  },
+  {
+    level: 'high', badge: 'badge-high', time: '07:15 ICT',
+    location: 'Gulf of Thailand · 7°30\'N 101°22\'E',
+    title: 'รายงานการปฏิบัติการขุดเจาะน้ำมันผิดกฎหมายในอ่าวไทยตอนใต้',
+    body: 'ดาวเทียม Sentinel-1 ตรวจพบโครงสร้างลอยน้ำขนาดใหญ่ที่ไม่มีในฐานข้อมูล ห่างจากชายฝั่ง 180 กม. บริเวณอ่าวไทยตอนใต้ โครงสร้างมีขนาดประมาณ 60×40 เมตร',
+    action: 'โครงสร้างดังกล่าวคาดว่าเป็น Jackup rig ขนาดกลาง ไม่มีการลงทะเบียนกับ PTTEP หรือหน่วยงานที่เกี่ยวข้อง'
+  },
+  {
+    level: 'high', badge: 'badge-high', time: '06:30 ICT',
+    location: 'Andaman Sea · 9°58\'N 98°38\'E',
+    title: 'เรือบรรทุกสินค้าต้องสงสัยจากเมียนมาเข้าเทียบท่าโดยไม่แจ้ง',
+    body: 'MV Unknown ทะเบียน Belize ขนาด 2,400 DWT เข้าท่าเรือย่อยในจังหวัดระนอง ไม่มีการแจ้งล่วงหน้าตาม FAL Convention ท่าเรือดังกล่าวไม่ใช่จุดเข้าออกที่ได้รับอนุญาต',
+    action: 'ประวัติเรือส่านี้เคยถูกพบในเส้นทางที่เกี่ยวกับการขนส่งสินค้าต้องห้ามในปี 2023 ควรตรวจสอบสินค้าโดยด่วน'
+  },
+  {
+    level: 'medium', badge: 'badge-medium', time: '05:00 ICT',
+    location: 'South China Sea · 15°07\'N 117°44\'E',
+    title: 'กองทัพเรือจีนซ้อมรบบริเวณเส้นตอนสการิโบริ วันที่สอง',
+    body: 'กองทัพเรือจีน (PLAN) ดำเนินการซ้อมรบต่อเนื่องเป็นวันที่สองในบริเวณ Scarborough Shoal มีเรือรบ 4 ลำและเรือดำน้ำ 1 ลำ ไม่มีการแจ้งเตือนการเดินเรือในพื้นที่',
+    action: 'ติดตามสถานการณ์อย่างใกล้ชิด รายงานต่อกองบัญชาการ Indo-Pacific ทุก 2 ชั่วโมง'
+  },
+  {
+    level: 'low', badge: 'badge-low', time: '04:00 ICT',
+    location: 'Strait of Malacca · 5°20\'N 100°18\'E',
+    title: 'ปรับปรุงรายงานสภาพอากาศ: คลื่นสูง 2-3 เมตร บริเวณช่องแคบ',
+    body: 'BMKG รายงานสภาพอากาศไม่เอื้ออำนวยในช่องแคบมะละกา คลื่นสูง 2-3 เมตร ลมแรง 15-20 นอต คาดว่าจะดีขึ้นภายใน 6 ชั่วโมง',
+    action: 'แจ้งเตือนเรือในพื้นที่ให้ระมัดระวัง พิจารณาเส้นทางสำรอง'
+  }
+];
+
+function renderDetail(idx, panelId) {
+  const d = intelData[idx];
+  const panel = document.getElementById(panelId);
+  panel.innerHTML = `<div class="detail-content">
+    <div class="intel-card-header">
+      <span class="severity-badge ${d.badge}">${d.level.charAt(0).toUpperCase()+d.level.slice(1)}</span>
+      <span class="intel-card-time">${d.time}</span>
+    </div>
+    <div class="detail-title">${d.title}</div>
+    <div class="detail-location">📍 ${d.location}</div>
+    <hr class="detail-divider">
+    <div class="detail-section-title">Intelligence Summary</div>
+    <div class="detail-body">${d.body}</div>
+    <div class="detail-section-title">Recommended Action</div>
+    <div class="detail-action">${d.action}</div>
+  </div>`;
+}
+
+function selectIntel(card, idx) {
+  document.querySelectorAll('#intel-list .intel-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  renderDetail(idx, 'intel-detail');
+}
+
+function selectAnalysis(card, idx) {
+  document.querySelectorAll('#analysis-list .intel-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  renderDetail(idx, 'analysis-detail');
+}
+</script>
+</body>
+</html>
