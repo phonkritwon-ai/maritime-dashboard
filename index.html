@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Maritime Intelligence Dashboard | Real-Time Vessel Tracking</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap');
 
@@ -924,81 +925,47 @@
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-icon">⬡</div>
-          <div class="stat-value">1,247</div>
+          <div class="stat-value" id="stat-vessels">—</div>
           <div class="stat-label">เรือในพื้นที่ AOR</div>
-          <div class="stat-delta delta-up">▲ +12 จากเมื่อวาน</div>
+          <div class="stat-delta delta-up" id="stat-vessels-delta"></div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">⚠</div>
-          <div class="stat-value">6</div>
+          <div class="stat-value" id="stat-alerts">—</div>
           <div class="stat-label">การแจ้งเตือนใหม่</div>
-          <div class="stat-delta delta-up">▲ +3 จากเมื่อวาน</div>
+          <div class="stat-delta delta-up" id="stat-alerts-delta"></div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">◈</div>
-          <div class="stat-value">14</div>
-          <div class="stat-label">AIS-Dark Events</div>
-          <div class="stat-delta delta-down">▼ -2 จากเมื่อวาน</div>
+          <div class="stat-value" id="stat-intel">—</div>
+          <div class="stat-label">Intel Items</div>
+          <div class="stat-delta" id="stat-intel-delta"></div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">◎</div>
-          <div class="stat-value">38</div>
-          <div class="stat-label">รายงาน OSINT</div>
-          <div class="stat-delta delta-up">▲ +8 จากเมื่อวาน</div>
+          <div class="stat-value" id="stat-critical">—</div>
+          <div class="stat-label">Critical Threats</div>
+          <div class="stat-delta" id="stat-critical-delta"></div>
         </div>
       </div>
 
       <!-- Threat distribution -->
       <div class="section-block">
         <div class="section-label">Threat Distribution by Level</div>
-        <div class="threat-grid">
-          <div class="threat-card critical">
-            <div class="threat-count">1</div>
-            <div class="threat-level">Critical</div>
-          </div>
-          <div class="threat-card high">
-            <div class="threat-count">2</div>
-            <div class="threat-level">High</div>
-          </div>
-          <div class="threat-card medium">
-            <div class="threat-count">1</div>
-            <div class="threat-level">Medium</div>
-          </div>
-          <div class="threat-card low">
-            <div class="threat-count">1</div>
-            <div class="threat-level">Low</div>
-          </div>
-          <div class="threat-card info">
-            <div class="threat-count">1</div>
-            <div class="threat-level">Info</div>
-          </div>
+        <div class="threat-grid" id="threat-grid">
+          <div class="threat-card critical"><div class="threat-count" id="tc-critical">—</div><div class="threat-level">Critical</div></div>
+          <div class="threat-card high"><div class="threat-count" id="tc-high">—</div><div class="threat-level">High</div></div>
+          <div class="threat-card medium"><div class="threat-count" id="tc-medium">—</div><div class="threat-level">Medium</div></div>
+          <div class="threat-card low"><div class="threat-count" id="tc-low">—</div><div class="threat-level">Low</div></div>
+          <div class="threat-card info"><div class="threat-count" id="tc-info">0</div><div class="threat-level">Info</div></div>
         </div>
       </div>
 
       <!-- Activity log -->
       <div class="section-block">
         <div class="section-label">Recent Activity Log</div>
-        <div class="activity-log">
-          <div class="log-row">
-            <span class="severity-badge badge-critical">Critical</span>
-            <span class="log-text">3 เรือไม่ทราบสัญชาติแล่นเข้าน้ำนอกน้ำไทยบริเวณช่องแคบมะละกา</span>
-            <span class="log-time">08:42 ICT</span>
-          </div>
-          <div class="log-row">
-            <span class="severity-badge badge-high">High</span>
-            <span class="log-text">รายงานการปฏิบัติการขุดเจาะน้ำมันผิดกฎหมายในอ่าวไทยตอนใต้</span>
-            <span class="log-time">07:15 ICT</span>
-          </div>
-          <div class="log-row">
-            <span class="severity-badge badge-high">High</span>
-            <span class="log-text">เรือบรรทุกสินค้าต้องสงสัยจากเมียนมาเข้าเทียบท่าโดยไม่แจ้ง</span>
-            <span class="log-time">06:30 ICT</span>
-          </div>
-          <div class="log-row">
-            <span class="severity-badge badge-medium">Medium</span>
-            <span class="log-text">กองทัพเรือจีนซ้อมรบบริเวณเส้นตอนสการิโบริ วันที่สอง</span>
-            <span class="log-time">05:00 ICT</span>
-          </div>
+        <div class="activity-log" id="activity-log">
+          <div class="log-row"><span class="log-text" style="color:var(--text-dim)">กำลังโหลดข้อมูล...</span></div>
         </div>
       </div>
 
@@ -1048,77 +1015,7 @@
             <button class="filter-btn" onclick="filterFeed(this,'low')">Low</button>
           </div>
           <div class="feed-list" id="intel-list">
-
-            <div class="intel-card critical" data-level="critical" onclick="selectIntel(this,0)">
-              <div class="intel-card-header">
-                <span class="severity-badge badge-critical">Critical</span>
-                <span class="intel-card-time">08:42 ICT</span>
-              </div>
-              <div class="intel-card-title">3 เรือไม่ทราบสัญชาติแล่นเข้าน้ำนอกน้ำไทยบริเวณช่องแคบมะละกา</div>
-              <div class="intel-card-location">📍 South China Sea &middot; 6°12'N 102°44'E</div>
-              <div class="intel-card-tags">
-                <span class="tag">AIS-dark</span>
-                <span class="tag">Unknown vessel</span>
-                <span class="tag">Intrusion</span>
-              </div>
-            </div>
-
-            <div class="intel-card high" data-level="high" onclick="selectIntel(this,1)">
-              <div class="intel-card-header">
-                <span class="severity-badge badge-high">High</span>
-                <span class="intel-card-time">07:15 ICT</span>
-              </div>
-              <div class="intel-card-title">รายงานการปฏิบัติการขุดเจาะน้ำมันผิดกฎหมายในอ่าวไทยตอนใต้</div>
-              <div class="intel-card-location">📍 Gulf of Thailand &middot; 7°30'N 101°22'E</div>
-              <div class="intel-card-tags">
-                <span class="tag">Illegal drilling</span>
-                <span class="tag">SAR detection</span>
-                <span class="tag">Unregistered</span>
-              </div>
-            </div>
-
-            <div class="intel-card high" data-level="high" onclick="selectIntel(this,2)">
-              <div class="intel-card-header">
-                <span class="severity-badge badge-high">High</span>
-                <span class="intel-card-time">06:30 ICT</span>
-              </div>
-              <div class="intel-card-title">เรือบรรทุกสินค้าต้องสงสัยจากเมียนมาเข้าเทียบท่าโดยไม่แจ้ง</div>
-              <div class="intel-card-location">📍 Andaman Sea &middot; 9°58'N 98°38'E</div>
-              <div class="intel-card-tags">
-                <span class="tag">Suspicious cargo</span>
-                <span class="tag">No-notice arrival</span>
-                <span class="tag">Belize flag</span>
-              </div>
-            </div>
-
-            <div class="intel-card medium" data-level="medium" onclick="selectIntel(this,3)">
-              <div class="intel-card-header">
-                <span class="severity-badge badge-medium">Medium</span>
-                <span class="intel-card-time">05:00 ICT</span>
-              </div>
-              <div class="intel-card-title">กองทัพเรือจีนซ้อมรบบริเวณเส้นตอนสการิโบริ วันที่สอง</div>
-              <div class="intel-card-location">📍 South China Sea &middot; 15°07'N 117°44'E</div>
-              <div class="intel-card-tags">
-                <span class="tag">PLAN exercise</span>
-                <span class="tag">Scarborough Shoal</span>
-                <span class="tag">SCS tension</span>
-              </div>
-            </div>
-
-            <div class="intel-card low" data-level="low" onclick="selectIntel(this,4)">
-              <div class="intel-card-header">
-                <span class="severity-badge badge-low">Low</span>
-                <span class="intel-card-time">04:00 ICT</span>
-              </div>
-              <div class="intel-card-title">ปรับปรุงรายงานสภาพอากาศ: คลื่นสูง 2-3 เมตร บริเวณช่องแคบ</div>
-              <div class="intel-card-location">📍 Strait of Malacca &middot; 5°20'N 100°18'E</div>
-              <div class="intel-card-tags">
-                <span class="tag">Weather</span>
-                <span class="tag">Malacca Strait</span>
-                <span class="tag">Navigation advisory</span>
-              </div>
-            </div>
-
+            <div class="log-row"><span class="log-text" style="color:var(--text-dim)">กำลังโหลดข้อมูล...</span></div>
           </div>
         </div>
 
@@ -1147,71 +1044,7 @@
             <button class="filter-btn" onclick="filterFeed(this,'low','analysis-list')">Low</button>
           </div>
           <div class="feed-list" id="analysis-list">
-            <div class="intel-card critical" data-level="critical" onclick="selectAnalysis(this,0)">
-              <div class="intel-card-header">
-                <span class="severity-badge badge-critical">Critical</span>
-                <span class="intel-card-time">08:42 ICT</span>
-              </div>
-              <div class="intel-card-title">3 เรือไม่ทราบสัญชาติแล่นเข้าน้ำนอกน้ำไทยบริเวณช่องแคบมะละกา</div>
-              <div class="intel-card-location">📍 South China Sea &middot; 6°12'N 102°44'E</div>
-              <div class="intel-card-tags">
-                <span class="tag">AIS-dark</span>
-                <span class="tag">Unknown vessel</span>
-                <span class="tag">Intrusion</span>
-              </div>
-            </div>
-            <div class="intel-card high" data-level="high" onclick="selectAnalysis(this,1)">
-              <div class="intel-card-header">
-                <span class="severity-badge badge-high">High</span>
-                <span class="intel-card-time">07:15 ICT</span>
-              </div>
-              <div class="intel-card-title">รายงานการปฏิบัติการขุดเจาะน้ำมันผิดกฎหมายในอ่าวไทยตอนใต้</div>
-              <div class="intel-card-location">📍 Gulf of Thailand &middot; 7°30'N 101°22'E</div>
-              <div class="intel-card-tags">
-                <span class="tag">Illegal drilling</span>
-                <span class="tag">SAR detection</span>
-                <span class="tag">Unregistered</span>
-              </div>
-            </div>
-            <div class="intel-card high" data-level="high" onclick="selectAnalysis(this,2)">
-              <div class="intel-card-header">
-                <span class="severity-badge badge-high">High</span>
-                <span class="intel-card-time">06:30 ICT</span>
-              </div>
-              <div class="intel-card-title">เรือบรรทุกสินค้าต้องสงสัยจากเมียนมาเข้าเทียบท่าโดยไม่แจ้ง</div>
-              <div class="intel-card-location">📍 Andaman Sea &middot; 9°58'N 98°38'E</div>
-              <div class="intel-card-tags">
-                <span class="tag">Suspicious cargo</span>
-                <span class="tag">No-notice arrival</span>
-                <span class="tag">Belize flag</span>
-              </div>
-            </div>
-            <div class="intel-card medium" data-level="medium" onclick="selectAnalysis(this,3)">
-              <div class="intel-card-header">
-                <span class="severity-badge badge-medium">Medium</span>
-                <span class="intel-card-time">05:00 ICT</span>
-              </div>
-              <div class="intel-card-title">กองทัพเรือจีนซ้อมรบบริเวณเส้นตอนสการิโบริ วันที่สอง</div>
-              <div class="intel-card-location">📍 South China Sea &middot; 15°07'N 117°44'E</div>
-              <div class="intel-card-tags">
-                <span class="tag">PLAN exercise</span>
-                <span class="tag">Scarborough Shoal</span>
-                <span class="tag">SCS tension</span>
-              </div>
-            </div>
-            <div class="intel-card low" data-level="low" onclick="selectAnalysis(this,4)">
-              <div class="intel-card-header">
-                <span class="severity-badge badge-low">Low</span>
-                <span class="intel-card-time">04:00 ICT</span>
-              </div>
-              <div class="intel-card-title">ปรับปรุงรายงานสภาพอากาศ: คลื่นสูง 2-3 เมตร บริเวณช่องแคบ</div>
-              <div class="intel-card-location">📍 Strait of Malacca &middot; 5°20'N 100°18'E</div>
-              <div class="intel-card-tags">
-                <span class="tag">Weather</span>
-                <span class="tag">Malacca Strait</span>
-                <span class="tag">Navigation advisory</span>
-              </div>
-            </div>
+            <div class="log-row"><span class="log-text" style="color:var(--text-dim)">กำลังโหลดข้อมูล...</span></div>
           </div>
         </div>
         <div class="detail-panel" id="analysis-detail">
@@ -1243,62 +1076,8 @@
               <th>Status</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td class="vessel-id">V001</td>
-              <td class="vessel-name">MV PACIFIC SPIRIT</td>
-              <td><span class="flag-code">TH</span></td>
-              <td class="vessel-type">Container</td>
-              <td>14.2 kn</td>
-              <td>045°</td>
-              <td>6.8°N 101.2°E</td>
-              <td><span class="risk-badge risk-low">LOW</span></td>
-              <td><span class="status-badge-sm status-monitored">Monitored</span></td>
-            </tr>
-            <tr>
-              <td class="vessel-id">V002</td>
-              <td class="vessel-name">UNKNOWN-7842</td>
-              <td><span class="flag-code" style="background:rgba(232,56,56,0.15);color:var(--critical)">?</span></td>
-              <td class="vessel-type">Unknown</td>
-              <td>12.0 kn</td>
-              <td>335°</td>
-              <td>6.2°N 102.7°E</td>
-              <td><span class="risk-badge risk-critical">CRITICAL</span></td>
-              <td><span class="status-badge-sm status-alert">Alert</span></td>
-            </tr>
-            <tr>
-              <td class="vessel-id">V003</td>
-              <td class="vessel-name">MV STELLAR JADE</td>
-              <td><span class="flag-code">SG</span></td>
-              <td class="vessel-type">Tanker</td>
-              <td>11.5 kn</td>
-              <td>180°</td>
-              <td>1.2°N 103.8°E</td>
-              <td><span class="risk-badge risk-low">LOW</span></td>
-              <td><span class="status-badge-sm status-normal">Normal</span></td>
-            </tr>
-            <tr>
-              <td class="vessel-id">V004</td>
-              <td class="vessel-name">MING HUA 7</td>
-              <td><span class="flag-code">CN</span></td>
-              <td class="vessel-type">Cargo</td>
-              <td>9.8 kn</td>
-              <td>270°</td>
-              <td>15.1°N 117.4°E</td>
-              <td><span class="risk-badge risk-medium">MEDIUM</span></td>
-              <td><span class="status-badge-sm status-monitored">Monitored</span></td>
-            </tr>
-            <tr>
-              <td class="vessel-id">V005</td>
-              <td class="vessel-name">MV ANDAMAN WAVE</td>
-              <td><span class="flag-code">MY</span></td>
-              <td class="vessel-type">Bulk carrier</td>
-              <td>13.1 kn</td>
-              <td>090°</td>
-              <td>5.4°N 100.3°E</td>
-              <td><span class="risk-badge risk-low">LOW</span></td>
-              <td><span class="status-badge-sm status-normal">Normal</span></td>
-            </tr>
+          <tbody id="vessels-tbody">
+            <tr><td colspan="9" style="color:var(--text-dim);text-align:center;padding:20px">กำลังโหลดข้อมูล...</td></tr>
           </tbody>
         </table>
       </div>
@@ -1309,34 +1088,8 @@
       <div class="section-label">Priority Alerts</div>
       <div class="view-title" style="margin-bottom:18px">การแจ้งเตือนระดับสูง</div>
 
-      <div class="alert-card critical">
-        <div class="alert-header">
-          <span class="severity-badge badge-critical">Critical</span>
-          <span class="intel-card-time">08:42 ICT</span>
-        </div>
-        <div class="alert-title">3 เรือไม่ทราบสัญชาติแล่นเข้าน้ำนอกน้ำไทยบริเวณช่องแคบมะละกา</div>
-        <div class="alert-body">พบเรือ 3 ลำปิด AIS สัญญาณเคลื่อนที่เข้าใกล้เขตแดนทางทะเล บริเวณ 6°N, 102°E ความเร็ว 12 นอต ทิศทาง NNW</div>
-        <div class="alert-action">พฤติกรรมสอดคล้องกับรูปแบบของการลักลอบขนส่งหรือการลาดตระเวนโดยไม่ได้รับอนุญาต แนะนำส่งหน่วยเฝ้าระวังตรวจสอบ</div>
-      </div>
-
-      <div class="alert-card high">
-        <div class="alert-header">
-          <span class="severity-badge badge-high">High</span>
-          <span class="intel-card-time">07:15 ICT</span>
-        </div>
-        <div class="alert-title">รายงานการปฏิบัติการขุดเจาะน้ำมันผิดกฎหมายในอ่าวไทยตอนใต้</div>
-        <div class="alert-body">ดาวเทียม Sentinel-1 ตรวจพบโครงสร้างลอยน้ำขนาดใหญ่ที่ไม่มีในฐานข้อมูล ห่างจากชายฝั่ง 180 กม.</div>
-        <div class="alert-action">โครงสร้างดังกล่าวคาดว่าเป็น Jackup rig ขนาดกลาง ไม่มีการลงทะเบียนกับ PTTEP หรือหน่วยงานที่เกี่ยวข้อง</div>
-      </div>
-
-      <div class="alert-card high">
-        <div class="alert-header">
-          <span class="severity-badge badge-high">High</span>
-          <span class="intel-card-time">06:30 ICT</span>
-        </div>
-        <div class="alert-title">เรือบรรทุกสินค้าต้องสงสัยจากเมียนมาเข้าเทียบท่าโดยไม่แจ้ง</div>
-        <div class="alert-body">MV Unknown ทะเบียน Belize ขนาด 2,400 DWT เข้าท่าเรือย่อยในจังหวัดระนอง ไม่มีการแจ้งล่วงหน้าตาม FAL Convention</div>
-        <div class="alert-action">ประวัติเรือส่านี้เคยถูกพบในเส้นทางที่เกี่ยวกับการขนส่งสินค้าต้องห้ามในปี 2023 ควรตรวจสอบสินค้าโดยด่วน</div>
+      <div id="alerts-container">
+        <div class="log-row"><span class="log-text" style="color:var(--text-dim)">กำลังโหลดข้อมูล...</span></div>
       </div>
     </div>
 
@@ -1350,25 +1103,24 @@
 </footer>
 
 <script>
+// ── Supabase client ────────────────────────────────────
+const SUPABASE_URL  = 'https://avlfubscllmhvwwobtdx.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2bGZ1YnNjbGxtaHZ3d29idGR4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MzI0MTIsImV4cCI6MjA5NTMwODQxMn0.EgyfkofkILUZnQlD2BJcsDqReOZtrv0sjjwJZo_gydk';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
 // ── Clock ──────────────────────────────────────────────
 function updateClock() {
   const now = new Date();
-  const ict = new Date(now.getTime() + (7 * 60 * 60 * 1000));
+  const ict = new Date(now.getTime() + 7 * 3600000);
   const h = String(ict.getUTCHours()).padStart(2,'0');
   const m = String(ict.getUTCMinutes()).padStart(2,'0');
   const s = String(ict.getUTCSeconds()).padStart(2,'0');
   document.getElementById('clock').textContent = `${h}:${m}:${s}`;
-
-  // Situation date in Thai
-  const thDays = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+  const thDays   = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
   const thMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
                     'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-  const day = thDays[ict.getUTCDay()];
-  const date = ict.getUTCDate();
-  const month = thMonths[ict.getUTCMonth()];
-  const year = ict.getUTCFullYear() + 543;
   document.getElementById('situation-date').textContent =
-    `SITUATION AS OF: วัน${day}ที่ ${date} ${month} พ.ศ. ${year} เวลา ${h}:${m}`;
+    `SITUATION AS OF: วัน${thDays[ict.getUTCDay()]}ที่ ${ict.getUTCDate()} ${thMonths[ict.getUTCMonth()]} พ.ศ. ${ict.getUTCFullYear()+543} เวลา ${h}:${m}`;
 }
 setInterval(updateClock, 1000);
 updateClock();
@@ -1391,74 +1143,145 @@ function filterFeed(btn, level, listId) {
   });
 }
 
-// ── Intel detail data ──────────────────────────────────
-const intelData = [
-  {
-    level: 'critical', badge: 'badge-critical', time: '08:42 ICT',
-    location: 'South China Sea · 6°12\'N 102°44\'E',
-    title: '3 เรือไม่ทราบสัญชาติแล่นเข้าน้ำนอกน้ำไทยบริเวณช่องแคบมะละกา',
-    body: 'พบเรือ 3 ลำปิด AIS สัญญาณเคลื่อนที่เข้าใกล้เขตแดนทางทะเล บริเวณ 6°N, 102°E ความเร็ว 12 นอต ทิศทาง NNW ตรวจพบโดยระบบ AIS Monitoring เมื่อเวลา 08:00 น. ระยะห่างจากเส้นประมาณ 4 ไมล์ทะเล',
-    action: 'พฤติกรรมสอดคล้องกับรูปแบบของการลักลอบขนส่งหรือการลาดตระเวนโดยไม่ได้รับอนุญาต แนะนำส่งหน่วยเฝ้าระวังตรวจสอบ'
-  },
-  {
-    level: 'high', badge: 'badge-high', time: '07:15 ICT',
-    location: 'Gulf of Thailand · 7°30\'N 101°22\'E',
-    title: 'รายงานการปฏิบัติการขุดเจาะน้ำมันผิดกฎหมายในอ่าวไทยตอนใต้',
-    body: 'ดาวเทียม Sentinel-1 ตรวจพบโครงสร้างลอยน้ำขนาดใหญ่ที่ไม่มีในฐานข้อมูล ห่างจากชายฝั่ง 180 กม. บริเวณอ่าวไทยตอนใต้ โครงสร้างมีขนาดประมาณ 60×40 เมตร',
-    action: 'โครงสร้างดังกล่าวคาดว่าเป็น Jackup rig ขนาดกลาง ไม่มีการลงทะเบียนกับ PTTEP หรือหน่วยงานที่เกี่ยวข้อง'
-  },
-  {
-    level: 'high', badge: 'badge-high', time: '06:30 ICT',
-    location: 'Andaman Sea · 9°58\'N 98°38\'E',
-    title: 'เรือบรรทุกสินค้าต้องสงสัยจากเมียนมาเข้าเทียบท่าโดยไม่แจ้ง',
-    body: 'MV Unknown ทะเบียน Belize ขนาด 2,400 DWT เข้าท่าเรือย่อยในจังหวัดระนอง ไม่มีการแจ้งล่วงหน้าตาม FAL Convention ท่าเรือดังกล่าวไม่ใช่จุดเข้าออกที่ได้รับอนุญาต',
-    action: 'ประวัติเรือส่านี้เคยถูกพบในเส้นทางที่เกี่ยวกับการขนส่งสินค้าต้องห้ามในปี 2023 ควรตรวจสอบสินค้าโดยด่วน'
-  },
-  {
-    level: 'medium', badge: 'badge-medium', time: '05:00 ICT',
-    location: 'South China Sea · 15°07\'N 117°44\'E',
-    title: 'กองทัพเรือจีนซ้อมรบบริเวณเส้นตอนสการิโบริ วันที่สอง',
-    body: 'กองทัพเรือจีน (PLAN) ดำเนินการซ้อมรบต่อเนื่องเป็นวันที่สองในบริเวณ Scarborough Shoal มีเรือรบ 4 ลำและเรือดำน้ำ 1 ลำ ไม่มีการแจ้งเตือนการเดินเรือในพื้นที่',
-    action: 'ติดตามสถานการณ์อย่างใกล้ชิด รายงานต่อกองบัญชาการ Indo-Pacific ทุก 2 ชั่วโมง'
-  },
-  {
-    level: 'low', badge: 'badge-low', time: '04:00 ICT',
-    location: 'Strait of Malacca · 5°20\'N 100°18\'E',
-    title: 'ปรับปรุงรายงานสภาพอากาศ: คลื่นสูง 2-3 เมตร บริเวณช่องแคบ',
-    body: 'BMKG รายงานสภาพอากาศไม่เอื้ออำนวยในช่องแคบมะละกา คลื่นสูง 2-3 เมตร ลมแรง 15-20 นอต คาดว่าจะดีขึ้นภายใน 6 ชั่วโมง',
-    action: 'แจ้งเตือนเรือในพื้นที่ให้ระมัดระวัง พิจารณาเส้นทางสำรอง'
-  }
-];
+// ── Helpers ────────────────────────────────────────────
+function badgeClass(level) {
+  return { critical:'badge-critical', high:'badge-high', medium:'badge-medium', low:'badge-low' }[level] || 'badge-low';
+}
 
-function renderDetail(idx, panelId) {
-  const d = intelData[idx];
-  const panel = document.getElementById(panelId);
-  panel.innerHTML = `<div class="detail-content">
+function intelCardHTML(item, listType, idx) {
+  const bc = badgeClass(item.level);
+  const tags = (item.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+  return `<div class="intel-card ${item.level}" data-level="${item.level}" data-idx="${idx}" onclick="selectCard(this,'${listType}')">
     <div class="intel-card-header">
-      <span class="severity-badge ${d.badge}">${d.level.charAt(0).toUpperCase()+d.level.slice(1)}</span>
-      <span class="intel-card-time">${d.time}</span>
+      <span class="severity-badge ${bc}">${item.level.charAt(0).toUpperCase()+item.level.slice(1)}</span>
+      <span class="intel-card-time">${item.time_ict}</span>
     </div>
-    <div class="detail-title">${d.title}</div>
-    <div class="detail-location">📍 ${d.location}</div>
-    <hr class="detail-divider">
-    <div class="detail-section-title">Intelligence Summary</div>
-    <div class="detail-body">${d.body}</div>
-    <div class="detail-section-title">Recommended Action</div>
-    <div class="detail-action">${d.action}</div>
+    <div class="intel-card-title">${item.title}</div>
+    <div class="intel-card-location">📍 ${item.location_name} · ${item.coordinates}</div>
+    <div class="intel-card-tags">${tags}</div>
   </div>`;
 }
 
-function selectIntel(card, idx) {
-  document.querySelectorAll('#intel-list .intel-card').forEach(c => c.classList.remove('selected'));
-  card.classList.add('selected');
-  renderDetail(idx, 'intel-detail');
+function renderDetail(item, panelId) {
+  const bc = badgeClass(item.level);
+  document.getElementById(panelId).innerHTML = `<div class="detail-content">
+    <div class="intel-card-header">
+      <span class="severity-badge ${bc}">${item.level.charAt(0).toUpperCase()+item.level.slice(1)}</span>
+      <span class="intel-card-time">${item.time_ict}</span>
+    </div>
+    <div class="detail-title">${item.title}</div>
+    <div class="detail-location">📍 ${item.location_name} · ${item.coordinates}</div>
+    <hr class="detail-divider">
+    <div class="detail-section-title">Intelligence Summary</div>
+    <div class="detail-body">${item.body || ''}</div>
+    <div class="detail-section-title">Recommended Action</div>
+    <div class="detail-action">${item.action || ''}</div>
+  </div>`;
 }
 
-function selectAnalysis(card, idx) {
-  document.querySelectorAll('#analysis-list .intel-card').forEach(c => c.classList.remove('selected'));
+let allIntelItems = [];
+
+function selectCard(card, listType) {
+  const listId   = listType === 'intel' ? 'intel-list'    : 'analysis-list';
+  const panelId  = listType === 'intel' ? 'intel-detail'  : 'analysis-detail';
+  document.querySelectorAll(`#${listId} .intel-card`).forEach(c => c.classList.remove('selected'));
   card.classList.add('selected');
-  renderDetail(idx, 'analysis-detail');
+  const idx = parseInt(card.dataset.idx);
+  renderDetail(allIntelItems[idx], panelId);
 }
+
+// ── Load data from Supabase ────────────────────────────
+async function loadAll() {
+  const [vessels, intel, alerts] = await Promise.all([
+    db.from('vessels').select('*').order('vessel_id'),
+    db.from('intel_items').select('*').order('id'),
+    db.from('alerts').select('*').order('id'),
+  ]);
+
+  allIntelItems = intel.data || [];
+
+  // ── Dashboard stats ──
+  const vesselCount   = (vessels.data || []).length;
+  const alertCount    = (alerts.data  || []).length;
+  const intelCount    = allIntelItems.length;
+  const criticalCount = allIntelItems.filter(i => i.level === 'critical').length;
+
+  document.getElementById('stat-vessels').textContent       = vesselCount.toLocaleString();
+  document.getElementById('stat-alerts').textContent        = alertCount;
+  document.getElementById('stat-intel').textContent         = intelCount;
+  document.getElementById('stat-critical').textContent      = criticalCount;
+  document.getElementById('stat-vessels-delta').textContent = `▲ ${vesselCount} เรือในฐานข้อมูล`;
+  document.getElementById('stat-alerts-delta').className    = 'stat-delta ' + (alertCount > 0 ? 'delta-down' : 'delta-up');
+
+  // ── Threat counts ──
+  ['critical','high','medium','low'].forEach(lvl => {
+    const n = allIntelItems.filter(i => i.level === lvl).length;
+    document.getElementById(`tc-${lvl}`).textContent = n;
+  });
+
+  // ── Activity log ──
+  const logEl = document.getElementById('activity-log');
+  logEl.innerHTML = allIntelItems.slice(0, 5).map(item => `
+    <div class="log-row">
+      <span class="severity-badge ${badgeClass(item.level)}">${item.level.charAt(0).toUpperCase()+item.level.slice(1)}</span>
+      <span class="log-text">${item.title}</span>
+      <span class="log-time">${item.time_ict}</span>
+    </div>`).join('');
+
+  // ── Intel feed ──
+  const intelList = document.getElementById('intel-list');
+  intelList.innerHTML = allIntelItems.map((item, i) => intelCardHTML(item, 'intel', i)).join('');
+
+  // ── Analysis list ──
+  const analysisList = document.getElementById('analysis-list');
+  analysisList.innerHTML = allIntelItems.map((item, i) => intelCardHTML(item, 'analysis', i)).join('');
+
+  // ── Vessels table ──
+  const tbody = document.getElementById('vessels-tbody');
+  if ((vessels.data || []).length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" style="color:var(--text-dim);text-align:center;padding:20px">ไม่พบข้อมูลเรือ — กรุณารัน SQL schema ใน Supabase</td></tr>';
+  } else {
+    const riskClass = r => ({ CRITICAL:'risk-critical', MEDIUM:'risk-medium', LOW:'risk-low', HIGH:'risk-medium' })[r] || 'risk-low';
+    const statusClass = s => ({ ALERT:'status-alert', MONITORED:'status-monitored', NORMAL:'status-normal' })[s] || 'status-normal';
+    tbody.innerHTML = vessels.data.map(v => `<tr>
+      <td class="vessel-id">${v.vessel_id}</td>
+      <td class="vessel-name">${v.name}</td>
+      <td>${v.flag ? `<span class="flag-code">${v.flag}</span>` : '<span class="flag-code" style="background:rgba(232,56,56,0.15);color:var(--critical)">?</span>'}</td>
+      <td class="vessel-type">${v.type || '—'}</td>
+      <td>${v.speed_kn} kn</td>
+      <td>${String(v.heading).padStart(3,'0')}°</td>
+      <td>${v.lat}°N ${v.lon}°E</td>
+      <td><span class="risk-badge ${riskClass(v.risk_level)}">${v.risk_level}</span></td>
+      <td><span class="status-badge-sm ${statusClass(v.status)}">${v.status}</span></td>
+    </tr>`).join('');
+  }
+
+  // ── Alerts ──
+  const alertsContainer = document.getElementById('alerts-container');
+  if ((alerts.data || []).length === 0) {
+    alertsContainer.innerHTML = '<div class="log-row"><span class="log-text" style="color:var(--text-dim)">ไม่พบการแจ้งเตือน — กรุณารัน SQL schema ใน Supabase</span></div>';
+  } else {
+    alertsContainer.innerHTML = alerts.data.map(a => `
+      <div class="alert-card ${a.level}">
+        <div class="alert-header">
+          <span class="severity-badge ${badgeClass(a.level)}">${a.level.charAt(0).toUpperCase()+a.level.slice(1)}</span>
+          <span class="intel-card-time">${a.time_ict}</span>
+        </div>
+        <div class="alert-title">${a.title}</div>
+        <div class="alert-body">${a.body || ''}</div>
+        <div class="alert-action">${a.action || ''}</div>
+      </div>`).join('');
+  }
+}
+
+loadAll();
+
+// ── Realtime subscription (live updates) ──────────────
+db.channel('dashboard-live')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'vessels' },    () => loadAll())
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'intel_items' },() => loadAll())
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'alerts' },     () => loadAll())
+  .subscribe();
 </script>
 </body>
 </html>
